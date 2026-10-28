@@ -1,0 +1,102 @@
+import { createBrowserRouter, Link, Outlet } from 'react-router';
+import { Button, Result } from 'antd';
+import { ProtectedRoute } from './components/share/ProtectedRoute';
+
+const Placeholder = ({ title }: { title: string }) => (
+  <div style={{ padding: 24, textAlign: 'center' }}>
+    <h2>{title}</h2>
+    <p>Đang xây dựng</p>
+  </div>
+);
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: (
+      <div className="client-layout">
+        <Outlet />
+      </div>
+    ),
+    children: [
+      { index: true, element: <Placeholder title="Trang chủ" /> },
+      { path: 'product/:id', element: <Placeholder title="Chi tiết sản phẩm" /> },
+      { path: 'cart', element: <Placeholder title="Giỏ hàng" /> },
+      {
+        path: 'checkout',
+        element: (
+          <ProtectedRoute>
+            <Placeholder title="Thanh toán" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'account/orders',
+        element: (
+          <ProtectedRoute>
+            <Placeholder title="Đơn hàng của tôi" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'account/orders/:id',
+        element: (
+          <ProtectedRoute>
+            <Placeholder title="Chi tiết đơn hàng" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'account/addresses',
+        element: (
+          <ProtectedRoute>
+            <Placeholder title="Sổ địa chỉ" />
+          </ProtectedRoute>
+        ),
+      },
+    ],
+  },
+  {
+    path: '/login',
+    element: <Placeholder title="Đăng nhập" />,
+  },
+  {
+    path: '/register',
+    element: <Placeholder title="Đăng ký" />,
+  },
+  {
+    path: '/admin',
+    element: (
+      <ProtectedRoute admin>
+        <div className="admin-layout">
+          <Outlet />
+        </div>
+      </ProtectedRoute>
+    ),
+    children: [
+      { index: true, element: <Placeholder title="Tổng quan quản trị" /> },
+      { path: 'categories', element: <Placeholder title="Quản lý danh mục" /> },
+      { path: 'products', element: <Placeholder title="Quản lý sản phẩm" /> },
+      { path: 'orders', element: <Placeholder title="Quản lý đơn hàng" /> },
+      { path: 'users', element: <Placeholder title="Quản lý người dùng" /> },
+      { path: 'roles', element: <Placeholder title="Quản lý vai trò" /> },
+      { path: 'permissions', element: <Placeholder title="Quản lý quyền hạn" /> },
+    ],
+  },
+  {
+    path: '*',
+    element: (
+      <Result
+        status="404"
+        title="404"
+        subTitle="Xin lỗi, trang bạn tìm kiếm không tồn tại."
+        extra={
+          <Link to="/">
+            <Button type="primary">Về trang chủ</Button>
+          </Link>
+        }
+      />
+    ),
+  },
+]);
+
+export default router;
