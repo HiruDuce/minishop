@@ -134,6 +134,25 @@ export const callDeleteProduct = (id: number): Promise<IBackendRes<any>> => {
   return axios.delete(`/products/${id}`);
 };
 
+// Orders (manage)
+export const callFetchOrders = (
+  params?: any,
+): Promise<IBackendRes<IModelPaginate<IOrder>>> => {
+  return axios.get('/orders', { params });
+};
+
+export const callFetchOrderById = (id: number): Promise<IBackendRes<IOrder>> => {
+  return axios.get(`/orders/${id}`);
+};
+
+export const callUpdateOrderStatus = (
+  id: number,
+  status: string,
+  note?: string,
+): Promise<IBackendRes<IOrder>> => {
+  return axios.patch(`/orders/${id}/status`, { status, note });
+};
+
 // Files
 export const callUploadFile = (
   file: File,
@@ -142,9 +161,5 @@ export const callUploadFile = (
   const formData = new FormData();
   formData.append('file', file);
   formData.append('folder', folder);
-  return axios.post('/files/upload', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  return axios.post('/files/upload', formData);
 };

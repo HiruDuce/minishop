@@ -10,6 +10,7 @@ import { RolePage } from './pages/admin/Role';
 import { UserPage } from './pages/admin/User';
 import { CategoryPage } from './pages/admin/Category';
 import { ProductPage } from './pages/admin/Product';
+import { OrderPage } from './pages/admin/Order';
 
 const Placeholder = ({ title }: { title: string }) => (
   <div style={{ padding: 24, textAlign: 'center' }}>
@@ -79,7 +80,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Placeholder title="Tổng quan quản trị" /> },
       { path: 'categories', element: <CategoryPage /> },
       { path: 'products', element: <ProductPage /> },
-      { path: 'orders', element: <Placeholder title="Quản lý đơn hàng" /> },
+      { path: 'orders', element: <OrderPage /> },
       { path: 'users', element: <UserPage /> },
       { path: 'roles', element: <RolePage /> },
       { path: 'permissions', element: <PermissionPage /> },
