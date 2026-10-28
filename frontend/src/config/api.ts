@@ -146,6 +146,36 @@ export const callDeleteProduct = (id: number): Promise<IBackendRes<any>> => {
   return axios.delete(`/products/${id}`);
 };
 
+// Addresses
+export const callFetchAddresses = (): Promise<IBackendRes<IAddress[]>> => {
+  return axios.get('/addresses');
+};
+
+export const callCreateAddress = (data: {
+  receiverName: string;
+  phone: string;
+  line: string;
+  city: string;
+}): Promise<IBackendRes<IAddress>> => {
+  return axios.post('/addresses', data);
+};
+
+export const callUpdateAddress = (
+  id: number,
+  data: {
+    receiverName?: string;
+    phone?: string;
+    line?: string;
+    city?: string;
+  },
+): Promise<IBackendRes<IAddress>> => {
+  return axios.patch(`/addresses/${id}`, data);
+};
+
+export const callDeleteAddress = (id: number): Promise<IBackendRes<any>> => {
+  return axios.delete(`/addresses/${id}`);
+};
+
 // Orders (manage)
 export const callFetchOrders = (
   params?: any,
@@ -163,6 +193,41 @@ export const callUpdateOrderStatus = (
   note?: string,
 ): Promise<IBackendRes<IOrder>> => {
   return axios.patch(`/orders/${id}/status`, { status, note });
+};
+
+// Orders (client / my orders)
+export const callCreateOrder = (
+  data: {
+    addressId: number;
+    items: { productId: number; quantity: number }[];
+  },
+  idempotencyKey: string,
+): Promise<IBackendRes<IOrder>> => {
+  return axios.post('/orders', data, {
+    headers: {
+      'Idempotency-Key': idempotencyKey,
+    },
+  });
+};
+
+export const callFetchMyOrders = (
+  params?: any,
+): Promise<IBackendRes<IModelPaginate<IOrder>>> => {
+  return axios.get('/orders/me', { params });
+};
+
+export const callFetchMyOrderById = (
+  id: number,
+): Promise<IBackendRes<IOrder>> => {
+  return axios.get(`/orders/me/${id}`);
+};
+
+export const callPayOrder = (id: number): Promise<IBackendRes<IOrder>> => {
+  return axios.post(`/orders/${id}/pay`);
+};
+
+export const callCancelOrder = (id: number): Promise<IBackendRes<IOrder>> => {
+  return axios.post(`/orders/${id}/cancel`);
 };
 
 // Files

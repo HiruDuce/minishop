@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link } from 'react-router';
+import { createBrowserRouter, Link, Navigate } from 'react-router';
 import { Button, Result } from 'antd';
 import { ProtectedRoute } from './components/share/ProtectedRoute';
 import { ClientLayout } from './layouts/ClientLayout';
@@ -14,13 +14,10 @@ import { OrderPage } from './pages/admin/Order';
 import { Home } from './pages/client/Home';
 import { ProductDetail } from './pages/client/ProductDetail';
 import { Cart } from './pages/client/Cart';
-
-const Placeholder = ({ title }: { title: string }) => (
-  <div style={{ padding: 24, textAlign: 'center' }}>
-    <h2>{title}</h2>
-    <p>Đang xây dựng</p>
-  </div>
-);
+import { Address } from './pages/client/Address';
+import { Checkout } from './pages/client/Checkout';
+import { OrderList } from './pages/client/OrderList';
+import { OrderDetail } from './pages/client/OrderDetail';
 
 export const router = createBrowserRouter([
   {
@@ -34,7 +31,7 @@ export const router = createBrowserRouter([
         path: 'checkout',
         element: (
           <ProtectedRoute>
-            <Placeholder title="Thanh toán" />
+            <Checkout />
           </ProtectedRoute>
         ),
       },
@@ -42,7 +39,7 @@ export const router = createBrowserRouter([
         path: 'account/orders',
         element: (
           <ProtectedRoute>
-            <Placeholder title="Đơn hàng của tôi" />
+            <OrderList />
           </ProtectedRoute>
         ),
       },
@@ -50,7 +47,7 @@ export const router = createBrowserRouter([
         path: 'account/orders/:id',
         element: (
           <ProtectedRoute>
-            <Placeholder title="Chi tiết đơn hàng" />
+            <OrderDetail />
           </ProtectedRoute>
         ),
       },
@@ -58,7 +55,7 @@ export const router = createBrowserRouter([
         path: 'account/addresses',
         element: (
           <ProtectedRoute>
-            <Placeholder title="Sổ địa chỉ" />
+            <Address />
           </ProtectedRoute>
         ),
       },
@@ -80,7 +77,7 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <Placeholder title="Tổng quan quản trị" /> },
+      { index: true, element: <Navigate to="products" replace /> },
       { path: 'categories', element: <CategoryPage /> },
       { path: 'products', element: <ProductPage /> },
       { path: 'orders', element: <OrderPage /> },
