@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { DatabasesModule } from './databases/databases.module';
 import { FilesModule } from './files/files.module';
 import { MailModule } from './mail/mail.module';
+import { CategoriesModule } from './categories/categories.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { MailModule } from './mail/mail.module';
     DatabasesModule,
     FilesModule,
     MailModule,
+    CategoriesModule,
   ],
 })
 export class AppModule {}
