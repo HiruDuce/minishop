@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,14 +8,23 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { Prisma } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../core/prisma.service';
 import { AddressesService } from '../addresses/addresses.service';
 import { MailService } from '../mail/mail.service';
-import { pageArgs, pageResult } from '../core/paginate';
+import { orderBy, pageArgs, pageResult } from '../core/paginate';
 import { IUser } from '../decorator/customize';
-import { ORDER_STATUS_LABELS } from './order-status';
-import { CreateOrderDto, QueryMyOrderDto } from './dto/order.dto';
+import {
+  canTransition,
+  ORDER_STATUS_LABELS,
+  ORDER_TRANSITIONS,
+} from './order-status';
+import {
+  CreateOrderDto,
+  QueryMyOrderDto,
+  QueryOrderDto,
+  UpdateOrderStatusDto,
+} from './dto/order.dto';
 
 @Injectable()
 export class OrdersService {
@@ -102,7 +112,7 @@ export class OrdersService {
           return tx.order.create({
             data: {
               userId: user.id,
-              status: 'PENDING',
+              status: OrderStatus.PENDING,
               totalAmount,
               shippingName: address.receiverName,
               shippingPhone: address.phone,
@@ -123,7 +133,7 @@ export class OrdersService {
               history: {
                 create: {
                   fromStatus: null,
-                  toStatus: 'PENDING',
+                  toStatus: OrderStatus.PENDING,
                   changedBy: user.email,
                 },
               },
@@ -162,15 +172,148 @@ export class OrdersService {
         },
       );
     } catch (queueErr: any) {
+      // ponytail: mất job hết hạn (Redis hỏng) thì đơn treo PENDING; thanh toán vẫn bị chặn nhờ kiểm expiresAt. Thêm job quét định kỳ nếu cần.
       this.logger.error(
         `Không thể thêm job expire cho order #${order.id}: ${queueErr?.message}`,
       );
     }
 
-    // ponytail: mất job hết hạn (Redis hỏng) thì đơn treo PENDING; thanh toán vẫn bị chặn nhờ kiểm expiresAt. Thêm job quét định kỳ nếu cần.
     void this.notify(order.id);
 
     return order;
+  }
+
+  async changeStatus(
+    orderId: number,
+    to: OrderStatus,
+    actor: IUser | null,
+    opts: { userId?: number; onlyFrom?: OrderStatus; note?: string } = {},
+  ) {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        id: orderId,
+        ...(opts.userId && { userId: opts.userId }),
+      },
+      include: { items: true },
+    });
+    if (!order) {
+      throw new NotFoundException('Không tìm thấy đơn hàng');
+    }
+
+    if (opts.onlyFrom && order.status !== opts.onlyFrom) {
+      const nhan = ORDER_STATUS_LABELS[opts.onlyFrom];
+      throw new BadRequestException(
+        `Chỉ thao tác được với đơn đang ở trạng thái ${nhan}`,
+      );
+    }
+
+    if (!canTransition(order.status, to)) {
+      const nhanCu = ORDER_STATUS_LABELS[order.status];
+      const nhanMoi = ORDER_STATUS_LABELS[to];
+      throw new BadRequestException(
+        `Không thể chuyển đơn từ ${nhanCu} sang ${nhanMoi}`,
+      );
+    }
+
+    if (to === OrderStatus.PAID && order.expiresAt <= new Date()) {
+      throw new BadRequestException('Đơn hàng đã hết hạn thanh toán');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: orderId, status: order.status },
+        data: {
+          status: to,
+          ...(to === OrderStatus.PAID && { paidAt: new Date() }),
+        },
+      });
+
+      if (count === 0) {
+        throw new ConflictException(
+          'Đơn hàng vừa được cập nhật bởi thao tác khác, vui lòng tải lại',
+        );
+      }
+
+      if (to === OrderStatus.CANCELLED) {
+        const sortedItems = [...order.items].sort(
+          (a, b) => a.productId - b.productId,
+        );
+        for (const item of sortedItems) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: order.status,
+          toStatus: to,
+          changedBy: actor?.email ?? null,
+          note: opts.note,
+        },
+      });
+    });
+
+    void this.notify(orderId);
+    return this.findMyOrder(orderId, order.userId);
+  }
+
+  pay(id: number, user: IUser) {
+    return this.changeStatus(id, OrderStatus.PAID, user, {
+      userId: user.id,
+      onlyFrom: OrderStatus.PENDING,
+    });
+  }
+
+  cancel(id: number, user: IUser) {
+    return this.changeStatus(id, OrderStatus.CANCELLED, user, {
+      userId: user.id,
+      onlyFrom: OrderStatus.PENDING,
+      note: 'Khách hủy đơn',
+    });
+  }
+
+  updateStatus(id: number, dto: UpdateOrderStatusDto, actor: IUser) {
+    return this.changeStatus(id, dto.status, actor, { note: dto.note });
+  }
+
+  async findAll(q: QueryOrderDto) {
+    const where: Prisma.OrderWhereInput = {
+      status: q.status,
+      userId: q.userId,
+    };
+    const [total, result] = await this.prisma.$transaction([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        ...pageArgs(q),
+        orderBy: orderBy(q.sort, ['createdAt', 'totalAmount']),
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          _count: { select: { items: true } },
+        },
+      }),
+    ]);
+    return pageResult(q, total, result);
+  }
+
+  async findOneAdmin(id: number) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: {
+        items: true,
+        history: { orderBy: { createdAt: 'asc' } },
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+    return {
+      ...order,
+      allowedNext: ORDER_TRANSITIONS[order.status],
+    };
   }
 
   async findMine(q: QueryMyOrderDto, user: IUser) {
@@ -215,7 +358,7 @@ export class OrdersService {
       const statusLabel = ORDER_STATUS_LABELS[order.status];
       const totalText = order.totalAmount.toLocaleString('vi-VN') + ' đ';
       const expiresAtText =
-        order.status === 'PENDING'
+        order.status === OrderStatus.PENDING
           ? new Date(order.expiresAt).toLocaleString('vi-VN')
           : undefined;
 
@@ -235,7 +378,7 @@ export class OrdersService {
 
       await this.mailService.send(
         order.user.email,
-        `[MiniShop] Cập nhật đơn hàng #${order.id}: ${statusLabel}`,
+        `[MiniShop] Đơn #${order.id}: ${statusLabel}`,
         'order-status',
         context,
       );

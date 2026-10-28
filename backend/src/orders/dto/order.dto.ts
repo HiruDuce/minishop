@@ -6,7 +6,9 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -41,4 +43,26 @@ export class QueryMyOrderDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(OrderStatus, { message: 'Trạng thái đơn hàng không hợp lệ' })
   status?: OrderStatus;
+}
+
+export class UpdateOrderStatusDto {
+  @IsEnum(OrderStatus, { message: 'Trạng thái đơn hàng không hợp lệ' })
+  status: OrderStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500, { message: 'Ghi chú tối đa 500 ký tự' })
+  note?: string;
+}
+
+export class QueryOrderDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsEnum(OrderStatus, { message: 'Trạng thái đơn hàng không hợp lệ' })
+  status?: OrderStatus;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  userId?: number;
 }
