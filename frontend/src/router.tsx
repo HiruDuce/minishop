@@ -1,6 +1,10 @@
-import { createBrowserRouter, Link, Outlet } from 'react-router';
+import { createBrowserRouter, Link } from 'react-router';
 import { Button, Result } from 'antd';
 import { ProtectedRoute } from './components/share/ProtectedRoute';
+import { ClientLayout } from './layouts/ClientLayout';
+import { AdminLayout } from './layouts/AdminLayout';
+import { Login } from './pages/auth/Login';
+import { Register } from './pages/auth/Register';
 
 const Placeholder = ({ title }: { title: string }) => (
   <div style={{ padding: 24, textAlign: 'center' }}>
@@ -12,11 +16,7 @@ const Placeholder = ({ title }: { title: string }) => (
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: (
-      <div className="client-layout">
-        <Outlet />
-      </div>
-    ),
+    element: <ClientLayout />,
     children: [
       { index: true, element: <Placeholder title="Trang chủ" /> },
       { path: 'product/:id', element: <Placeholder title="Chi tiết sản phẩm" /> },
@@ -57,19 +57,17 @@ export const router = createBrowserRouter([
   },
   {
     path: '/login',
-    element: <Placeholder title="Đăng nhập" />,
+    element: <Login />,
   },
   {
     path: '/register',
-    element: <Placeholder title="Đăng ký" />,
+    element: <Register />,
   },
   {
     path: '/admin',
     element: (
       <ProtectedRoute admin>
-        <div className="admin-layout">
-          <Outlet />
-        </div>
+        <AdminLayout />
       </ProtectedRoute>
     ),
     children: [
