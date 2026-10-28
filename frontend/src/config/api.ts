@@ -112,7 +112,19 @@ export const callDeleteCategory = (id: number): Promise<IBackendRes<any>> => {
   return axios.delete(`/categories/${id}`);
 };
 
-// Products (manage & general)
+// Products (public & manage)
+export const callFetchProducts = (
+  params?: any,
+): Promise<IBackendRes<IModelPaginate<IProduct>>> => {
+  return axios.get('/products', { params });
+};
+
+export const callFetchProductById = (
+  id: number,
+): Promise<IBackendRes<IProduct>> => {
+  return axios.get(`/products/${id}`);
+};
+
 export const callFetchProductsManage = (
   params?: any,
 ): Promise<IBackendRes<IModelPaginate<IProduct>>> => {

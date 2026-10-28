@@ -11,6 +11,9 @@ import { UserPage } from './pages/admin/User';
 import { CategoryPage } from './pages/admin/Category';
 import { ProductPage } from './pages/admin/Product';
 import { OrderPage } from './pages/admin/Order';
+import { Home } from './pages/client/Home';
+import { ProductDetail } from './pages/client/ProductDetail';
+import { Cart } from './pages/client/Cart';
 
 const Placeholder = ({ title }: { title: string }) => (
   <div style={{ padding: 24, textAlign: 'center' }}>
@@ -24,9 +27,9 @@ export const router = createBrowserRouter([
     path: '/',
     element: <ClientLayout />,
     children: [
-      { index: true, element: <Placeholder title="Trang chủ" /> },
-      { path: 'product/:id', element: <Placeholder title="Chi tiết sản phẩm" /> },
-      { path: 'cart', element: <Placeholder title="Giỏ hàng" /> },
+      { index: true, element: <Home /> },
+      { path: 'product/:id', element: <ProductDetail /> },
+      { path: 'cart', element: <Cart /> },
       {
         path: 'checkout',
         element: (
