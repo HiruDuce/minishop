@@ -16,9 +16,10 @@ export interface Response<T> {
 }
 
 @Injectable()
-export class TransformInterceptor<T>
-  implements NestInterceptor<T, Response<T>>
-{
+export class TransformInterceptor<T> implements NestInterceptor<
+  T,
+  Response<T>
+> {
   constructor(private reflector: Reflector) {}
 
   intercept(
@@ -26,8 +27,7 @@ export class TransformInterceptor<T>
     next: CallHandler,
   ): Observable<Response<T>> {
     const handler = context.getHandler();
-    const message =
-      this.reflector.get<string>(RESPONSE_MESSAGE, handler) ?? '';
+    const message = this.reflector.get<string>(RESPONSE_MESSAGE, handler) ?? '';
     const res = context.switchToHttp().getResponse();
 
     return next.handle().pipe(

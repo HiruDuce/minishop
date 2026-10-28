@@ -18,7 +18,10 @@ describe('paginate', () => {
     expect(() => orderBy('-stock', allowed)).toThrow(BadRequestException);
   });
   it('pageArgs', () => {
-    expect(pageArgs({ current: 3, pageSize: 10 })).toEqual({ skip: 20, take: 10 });
+    expect(pageArgs({ current: 3, pageSize: 10 })).toEqual({
+      skip: 20,
+      take: 10,
+    });
   });
   it('pageResult', () => {
     expect(pageResult({ current: 1, pageSize: 10 }, 25, [1]).meta).toEqual({
