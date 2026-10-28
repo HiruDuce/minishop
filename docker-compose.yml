@@ -18,6 +18,19 @@ services:
     ports:
       - '1025:1025'
       - '8025:8025'
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/minishop
+      REDIS_URL: redis://redis:6379
+      MAIL_HOST: mailpit
+    ports:
+      - '8000:8000'
+    depends_on:
+      - postgres
+      - redis
+      - mailpit
 
 volumes:
   pg-data:
