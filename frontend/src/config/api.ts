@@ -89,3 +89,62 @@ export const callUpdateUser = (
 ): Promise<IBackendRes<IUser>> => {
   return axios.patch(`/users/${id}`, data);
 };
+
+// Categories
+export const callFetchCategories = (): Promise<IBackendRes<ICategory[]>> => {
+  return axios.get('/categories');
+};
+
+export const callCreateCategory = (data: {
+  name: string;
+}): Promise<IBackendRes<ICategory>> => {
+  return axios.post('/categories', data);
+};
+
+export const callUpdateCategory = (
+  id: number,
+  data: { name: string },
+): Promise<IBackendRes<ICategory>> => {
+  return axios.patch(`/categories/${id}`, data);
+};
+
+export const callDeleteCategory = (id: number): Promise<IBackendRes<any>> => {
+  return axios.delete(`/categories/${id}`);
+};
+
+// Products (manage & general)
+export const callFetchProductsManage = (
+  params?: any,
+): Promise<IBackendRes<IModelPaginate<IProduct>>> => {
+  return axios.get('/products/manage', { params });
+};
+
+export const callCreateProduct = (data: any): Promise<IBackendRes<IProduct>> => {
+  return axios.post('/products', data);
+};
+
+export const callUpdateProduct = (
+  id: number,
+  data: any,
+): Promise<IBackendRes<IProduct>> => {
+  return axios.patch(`/products/${id}`, data);
+};
+
+export const callDeleteProduct = (id: number): Promise<IBackendRes<any>> => {
+  return axios.delete(`/products/${id}`);
+};
+
+// Files
+export const callUploadFile = (
+  file: File,
+  folder: string,
+): Promise<IBackendRes<{ url: string }>> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('folder', folder);
+  return axios.post('/files/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};

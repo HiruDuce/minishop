@@ -8,6 +8,8 @@ import { Register } from './pages/auth/Register';
 import { PermissionPage } from './pages/admin/Permission';
 import { RolePage } from './pages/admin/Role';
 import { UserPage } from './pages/admin/User';
+import { CategoryPage } from './pages/admin/Category';
+import { ProductPage } from './pages/admin/Product';
 
 const Placeholder = ({ title }: { title: string }) => (
   <div style={{ padding: 24, textAlign: 'center' }}>
@@ -75,8 +77,8 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Placeholder title="Tổng quan quản trị" /> },
-      { path: 'categories', element: <Placeholder title="Quản lý danh mục" /> },
-      { path: 'products', element: <Placeholder title="Quản lý sản phẩm" /> },
+      { path: 'categories', element: <CategoryPage /> },
+      { path: 'products', element: <ProductPage /> },
       { path: 'orders', element: <Placeholder title="Quản lý đơn hàng" /> },
       { path: 'users', element: <UserPage /> },
       { path: 'roles', element: <RolePage /> },
