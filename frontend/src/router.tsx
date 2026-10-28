@@ -5,6 +5,9 @@ import { ClientLayout } from './layouts/ClientLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { Login } from './pages/auth/Login';
 import { Register } from './pages/auth/Register';
+import { PermissionPage } from './pages/admin/Permission';
+import { RolePage } from './pages/admin/Role';
+import { UserPage } from './pages/admin/User';
 
 const Placeholder = ({ title }: { title: string }) => (
   <div style={{ padding: 24, textAlign: 'center' }}>
@@ -75,9 +78,9 @@ export const router = createBrowserRouter([
       { path: 'categories', element: <Placeholder title="Quản lý danh mục" /> },
       { path: 'products', element: <Placeholder title="Quản lý sản phẩm" /> },
       { path: 'orders', element: <Placeholder title="Quản lý đơn hàng" /> },
-      { path: 'users', element: <Placeholder title="Quản lý người dùng" /> },
-      { path: 'roles', element: <Placeholder title="Quản lý vai trò" /> },
-      { path: 'permissions', element: <Placeholder title="Quản lý quyền hạn" /> },
+      { path: 'users', element: <UserPage /> },
+      { path: 'roles', element: <RolePage /> },
+      { path: 'permissions', element: <PermissionPage /> },
     ],
   },
   {
