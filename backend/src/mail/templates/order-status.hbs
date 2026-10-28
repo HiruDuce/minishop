@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Cập nhật đơn hàng #{{orderId}}</title>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333333; }
+    .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; }
+    .header { background-color: #1677ff; color: white; padding: 15px; border-radius: 6px 6px 0 0; text-align: center; }
+    .status-badge { display: inline-block; padding: 6px 12px; background-color: #f0f5ff; color: #1677ff; border-radius: 4px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eeeeee; }
+    .footer { font-size: 12px; color: #888888; border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header"><h2>MiniShop - Đơn hàng #{{orderId}}</h2></div>
+    <p>Xin chào <strong>{{customerName}}</strong>,</p>
+    <p>Đơn hàng của bạn vừa chuyển sang trạng thái:</p>
+    <p style="text-align: center; margin: 25px 0;"><span class="status-badge">{{statusLabel}}</span></p>
+    {{#if expiresAtText}}
+    <p>Vui lòng thanh toán trước <strong>{{expiresAtText}}</strong>, quá hạn đơn sẽ tự động hủy.</p>
+    {{/if}}
+    <table>
+      <tr><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th></tr>
+      {{#each items}}
+      <tr><td>{{productName}}</td><td>{{quantity}}</td><td>{{lineTotalText}}</td></tr>
+      {{/each}}
+    </table>
+    <p><strong>Tổng cộng: {{totalText}}</strong></p>
+    <div class="footer"><p>Đây là email tự động từ MiniShop, vui lòng không trả lời trực tiếp email này.</p></div>
+  </div>
+</body>
+</html>
