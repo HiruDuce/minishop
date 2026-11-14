@@ -1,3 +1,5 @@
+name: minishop
+
 services:
   postgres:
     image: postgres:17
