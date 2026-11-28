@@ -48,7 +48,9 @@ export class RolesService {
   async findPermissions(roleId: number) {
     const role = await this.prisma.role.findFirst({
       where: { id: roleId, isActive: true },
-      select: { permissions: { select: { method: true, apiPath: true } } },
+      select: {
+        permissions: { select: { method: true, apiPath: true, module: true } },
+      },
     });
     return role?.permissions ?? [];
   }
