@@ -152,3 +152,16 @@ model OrderStatusHistory {
   @@index([orderId])
   @@map("order_status_history")
 }
+
+// Việc cần đẩy sang BullMQ, ghi cùng transaction với đơn hàng để không bao giờ mất (xem outbox.relay.ts)
+model Outbox {
+  id        Int       @id @default(autoincrement())
+  name      String // tên job trong hàng đợi 'orders': 'expire' | 'notify'
+  payload   Json
+  runAt     DateTime  @default(now())
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([sentAt])
+  @@map("outbox")
+}

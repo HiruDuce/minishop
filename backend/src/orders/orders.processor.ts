@@ -13,6 +13,10 @@ export class OrdersProcessor extends WorkerHost {
   }
 
   async process(job: Job): Promise<void> {
+    if (job.name === 'notify') {
+      await this.ordersService.notify(job.data.orderId, job.data.status);
+      return;
+    }
     if (job.name === 'expire') {
       const { orderId } = job.data;
       try {

@@ -5,6 +5,7 @@ import { MailModule } from '../mail/mail.module';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { OrdersProcessor } from './orders.processor';
+import { OutboxRelay } from './outbox.relay';
 
 @Module({
   imports: [
@@ -13,7 +14,7 @@ import { OrdersProcessor } from './orders.processor';
     MailModule,
   ],
   controllers: [OrdersController],
-  providers: [OrdersService, OrdersProcessor],
+  providers: [OrdersService, OrdersProcessor, OutboxRelay],
   exports: [OrdersService],
 })
 export class OrdersModule {}

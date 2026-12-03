@@ -6,8 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../core/prisma.service';
 import { AddressesService } from '../addresses/addresses.service';
@@ -34,9 +32,8 @@ export class OrdersService {
     private prisma: PrismaService,
     private addressesService: AddressesService,
     private configService: ConfigService,
-    @InjectQueue('orders') private ordersQueue: Queue,
     private mailService: MailService,
-  ) {}
+  ) { }
 
   async create(dto: CreateOrderDto, key: string | undefined, user: IUser) {
     if (!key || !/^[\w-]{8,100}$/.test(key)) {
@@ -109,7 +106,7 @@ export class OrdersService {
             return sum + p.price * item.quantity;
           }, 0);
 
-          return tx.order.create({
+          const created = await tx.order.create({
             data: {
               userId: user.id,
               status: OrderStatus.PENDING,
@@ -140,6 +137,22 @@ export class OrdersService {
             },
             include: { items: true },
           });
+
+          // Cùng transaction với đơn: đơn có thì 2 việc này chắc chắn có, relay sẽ đẩy sang BullMQ
+          await tx.outbox.createMany({
+            data: [
+              {
+                name: 'expire',
+                payload: { orderId: created.id },
+                runAt: expiresAt,
+              },
+              {
+                name: 'notify',
+                payload: { orderId: created.id, status: OrderStatus.PENDING },
+              },
+            ],
+          });
+          return created;
         },
         { maxWait: 5000, timeout: 10000 },
       );
@@ -159,26 +172,6 @@ export class OrdersService {
       }
       throw err;
     }
-
-    try {
-      await this.ordersQueue.add(
-        'expire',
-        { orderId: order.id },
-        {
-          delay: expireMinutes * 60 * 1000,
-          jobId: 'expire-' + order.id,
-          removeOnComplete: true,
-          removeOnFail: 100,
-        },
-      );
-    } catch (queueErr: any) {
-      // ponytail: mất job hết hạn (Redis hỏng) thì đơn treo PENDING; thanh toán vẫn bị chặn nhờ kiểm expiresAt. Thêm job quét định kỳ nếu cần.
-      this.logger.error(
-        `Không thể thêm job expire cho order #${order.id}: ${queueErr?.message}`,
-      );
-    }
-
-    void this.notify(order.id);
 
     return order;
   }
@@ -255,9 +248,12 @@ export class OrdersService {
           note: opts.note,
         },
       });
+
+      await tx.outbox.create({
+        data: { name: 'notify', payload: { orderId, status: to } },
+      });
     });
 
-    void this.notify(orderId);
     return this.findMyOrder(orderId, order.userId);
   }
 
@@ -345,47 +341,43 @@ export class OrdersService {
     return order;
   }
 
-  private async notify(orderId: number) {
-    try {
-      const order = await this.prisma.order.findUnique({
-        where: { id: orderId },
-        include: {
-          user: { select: { name: true, email: true } },
-          items: true,
-        },
-      });
-      if (!order) return;
-      const statusLabel = ORDER_STATUS_LABELS[order.status];
-      const totalText = order.totalAmount.toLocaleString('vi-VN') + ' đ';
-      const expiresAtText =
-        order.status === OrderStatus.PENDING
-          ? new Date(order.expiresAt).toLocaleString('vi-VN')
-          : undefined;
+  // Chạy trong job 'notify' (orders.processor.ts). Lỗi thì ném ra để BullMQ thử lại.
+  // status lấy từ payload chứ không đọc order.status: relay đẩy trễ vài giây thì mail vẫn đúng trạng thái lúc đổi
+  async notify(orderId: number, status: OrderStatus) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        user: { select: { name: true, email: true } },
+        items: true,
+      },
+    });
+    if (!order) return;
+    const statusLabel = ORDER_STATUS_LABELS[status];
+    const totalText = order.totalAmount.toLocaleString('vi-VN') + ' đ';
+    const expiresAtText =
+      status === OrderStatus.PENDING
+        ? new Date(order.expiresAt).toLocaleString('vi-VN')
+        : undefined;
 
-      const context = {
-        customerName: order.user.name,
-        orderId: order.id,
-        statusLabel,
-        totalText,
-        expiresAtText,
-        items: order.items.map((item) => ({
-          productName: item.productName,
-          quantity: item.quantity,
-          lineTotalText:
-            (item.unitPrice * item.quantity).toLocaleString('vi-VN') + ' đ',
-        })),
-      };
+    const context = {
+      customerName: order.user.name,
+      orderId: order.id,
+      statusLabel,
+      totalText,
+      expiresAtText,
+      items: order.items.map((item) => ({
+        productName: item.productName,
+        quantity: item.quantity,
+        lineTotalText:
+          (item.unitPrice * item.quantity).toLocaleString('vi-VN') + ' đ',
+      })),
+    };
 
-      await this.mailService.send(
-        order.user.email,
-        `[MiniShop] Đơn #${order.id}: ${statusLabel}`,
-        'order-status',
-        context,
-      );
-    } catch (err: any) {
-      this.logger.error(
-        `Gửi email thông báo đơn #${orderId} thất bại: ${err?.message}`,
-      );
-    }
+    await this.mailService.deliver(
+      order.user.email,
+      `[MiniShop] Đơn #${order.id}: ${statusLabel}`,
+      'order-status',
+      context,
+    );
   }
 }

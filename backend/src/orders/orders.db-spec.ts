@@ -56,6 +56,7 @@ describe('OrdersService & OrdersProcessor DB Integration', () => {
   beforeEach(async () => {
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
+        "outbox",
         "order_status_history",
         "order_items",
         "orders",
@@ -282,5 +283,23 @@ describe('OrdersService & OrdersProcessor DB Integration', () => {
       where: { orderId: order.id },
     });
     expect(history.length).toBe(2);
+  });
+
+  it('6. Outbox: tạo đơn ghi expire (runAt = expiresAt) + notify PENDING; hủy ghi thêm notify CANCELLED; tất cả chưa gửi', async () => {
+    const order = await ordersService.create(
+      { addressId, items: [{ productId, quantity: 1 }] },
+      'key-outbox-12345',
+      dummyUser,
+    );
+    await ordersService.cancel(order.id, dummyUser);
+
+    const rows = await prisma.outbox.findMany({ orderBy: { id: 'asc' } });
+    expect(rows.map((r) => [r.name, r.payload])).toEqual([
+      ['expire', { orderId: order.id }],
+      ['notify', { orderId: order.id, status: 'PENDING' }],
+      ['notify', { orderId: order.id, status: 'CANCELLED' }],
+    ]);
+    expect(rows[0].runAt).toEqual(order.expiresAt);
+    expect(rows.every((r) => r.sentAt === null)).toBe(true);
   });
 });
